@@ -1,0 +1,37 @@
+name: Build SenseNova Loop (Vulkan)
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout blueswhen/llama.cpp sensenova-loop branch
+        uses: actions/checkout@v4
+        with:
+          repository: blueswhen/llama.cpp
+          ref: sensenova-loop
+          fetch-depth: 0
+
+      - name: Install dependencies (Vulkan + build tools)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build \
+            glslc libvulkan-dev spirv-headers libssl-dev
+
+      - name: Configure CMake (Vulkan ON)
+        run: |
+          cmake -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DGGML_VULKAN=ON \
+            -DLLAMA_BUILD_SERVER=ON \
+            -DLLAMA_CURL=OFF
+
+      - name: Build
+        run: cmake --build build -j $(nproc)
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: llama-sensenova-vulkan-bin
+          path: build/bin/
